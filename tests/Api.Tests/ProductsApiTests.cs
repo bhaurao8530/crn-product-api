@@ -15,10 +15,19 @@ public class ProductsApiTests : IClassFixture<WebApplicationFactory<Program>>
         _factory = factory;
     }
 
+    private async Task<HttpClient> CreateAuthenticatedClientAsync()
+    {
+        var client = _factory.CreateClient();
+        var loginResponse = await client.PostAsJsonAsync("/api/v1/auth/login", new AuthRequest { Username = "admin", Password = "password" });
+        var payload = await loginResponse.Content.ReadFromJsonAsync<AuthResponse>();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", payload!.AccessToken);
+        return client;
+    }
+
     [Fact]
     public async Task GetProducts_ReturnsOk()
     {
-        var client = _factory.CreateClient();
+        var client = await CreateAuthenticatedClientAsync();
 
         var response = await client.GetAsync("/api/v1/products");
 
@@ -28,7 +37,7 @@ public class ProductsApiTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public async Task CreateProduct_ReturnsCreated()
     {
-        var client = _factory.CreateClient();
+        var client = await CreateAuthenticatedClientAsync();
         var request = new CreateProductRequest { ProductName = "Keyboard", CreatedBy = "tester" };
 
         var response = await client.PostAsJsonAsync("/api/v1/products", request);
